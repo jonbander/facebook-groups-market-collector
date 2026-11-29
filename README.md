@@ -9,7 +9,7 @@ GitHub stores the source code, migrations, tests and deployment configuration. I
 ## Current modules
 
 - `main.py`: existing ScrapeCreators test connector and local SQLite collector.
-- `providers/`: multi-source provider contract, captured-API adapter and ScrapeCreators adapter.
+- `providers/`: multi-source provider contract, anonymous Facebook GraphQL adapter, captured-API adapter and ScrapeCreators adapter.
 - `docs/MULTI_SOURCE_STRATEGY.md`: source diversity, fallback and cursor-isolation rules.
 - `supabase_store.py`: server-side Supabase REST storage adapter.
 - `supabase_runner.py`: reads active groups from Supabase, collects pages through the current connector and saves posts/run status to Supabase.
@@ -57,7 +57,7 @@ This command requires the migration to have been applied and valid backend secre
 
 ## Important current limitations
 
-1. ScrapeCreators is the only currently tested live Facebook-post source. A provider framework now supports an ordered fallback chain. The captured API adapter requires a verified permitted endpoint and response schema before it can collect real posts.
+1. The anonymous `facebook_gql` adapter uses the MIT-licensed `facebook-gql-scraper` package and is restricted to public content available without login. It has not yet been live-tested against the six configured groups. ScrapeCreators is the previously tested provider. The captured API adapter requires a verified permitted endpoint and response schema before it can collect real posts.
 2. The Supabase runner has been added to the repository but has not yet been executed against your project. No database migration has been applied and no data has been written to Supabase.
 3. No recurring worker or admin page has been deployed yet.
 4. Supabase upsert response counts are not a guaranteed count of brand-new rows; they include rows returned by the upsert operation.
