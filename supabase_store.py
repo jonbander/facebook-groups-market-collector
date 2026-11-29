@@ -7,6 +7,7 @@ from __future__ import annotations
 import os
 from typing import Any
 from urllib.parse import quote
+from datetime import datetime, timezone
 import requests
 
 
@@ -54,6 +55,14 @@ class SupabaseStore:
             author = post.get("author") if isinstance(post.get("author"), dict) else {}
             media = [{"type": key, "value": post[key]} for key in
                      ("image", "images", "videoDetails", "attachments") if post.get(key)]
+            published = post.get("publishTime") or post.get("publish_time") or post.get("creation_time")
+            if isinstance(published, (int, float)) or (isinstance(published, str) and published.isdigit()):
+                published = datetime.fromtimestamp(float(published), tz=timezone.utc).isoformat()
+            elif isinstance(published, str):
+                try:
+                    published = datetime.fromisoformat(published.replace("Z", "+00:00")).isoformat()
+                except ValueError:
+                    published = None
             rows.append({
                 "platform": group.get("platform") or "facebook",
                 "source_group_id": group["id"],
@@ -62,7 +71,7 @@ class SupabaseStore:
                 "message": post.get("text") or post.get("message"),
                 "author_name": author.get("name"),
                 "author_id": str(author.get("id")) if author.get("id") is not None else None,
-                "published_at": post.get("publishTime") or post.get("publish_time") or post.get("creation_time"),
+                "published_at": published,
                 "media": media,
                 "reaction_count": post.get("reactionCount"),
                 "comment_count": post.get("commentCount"),
@@ -71,7 +80,7 @@ class SupabaseStore:
         if not rows:
             return 0
         result = self._request("POST", "posts",
-            params={"on_conflict": "platform,external_post_id"}, payload=rows,
+            params={"on_conflict": "platform,source_group_id,external_post_id"}, payload=rows,
             prefer="resolution=merge-duplicates,return=representation")
         return len(result or [])
 
