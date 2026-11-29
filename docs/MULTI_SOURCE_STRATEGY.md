@@ -17,11 +17,11 @@ The collector must not depend on one provider. Storage and post normalization ar
 - providers/scrapecreators.py: wraps the existing tested connector.
 - providers/captured_api.py: configurable adapter for a documented API endpoint and response shape. It is not active until a real permitted endpoint and correct response paths are configured.
 - providers/registry.py: ordered provider chain, configured with COLLECTION_PROVIDERS.
-- The default chain lists captured_api,scrapecreators; captured_api is skipped as unconfigured, then the existing connector can be used if its key is configured.
+- The default chain is facebook_gql,scrapecreators. captured_api is opt-in only after a permitted endpoint and exact response schema are configured.
 
 ## Configuration
 
-COLLECTION_PROVIDERS=captured_api,scrapecreators
+COLLECTION_PROVIDERS=facebook_gql,scrapecreators
 
 For a captured API, configure only after inspecting and verifying the exact request: CAPTURED_API_ENDPOINT, CAPTURED_API_METHOD, CAPTURED_API_BEARER_TOKEN, CAPTURED_API_POSTS_PATH, CAPTURED_API_CURSOR_PATH, CAPTURED_API_GROUP_PARAM and CAPTURED_API_CURSOR_PARAM.
 
@@ -29,7 +29,7 @@ The generic adapter supports query parameters and optional bearer authentication
 
 ## Fallback behavior and limitations
 
-- Providers are tried in configured order for each page.
+- Providers are tried in configured order when starting a collection or when no provider cursor has been established.
 - The next provider is attempted after a request/response failure.
 - Cursor formats may differ between providers. A cursor produced by one provider may not be valid for another. Before enabling cross-provider failover on a live group, provider-specific cursors must be namespaced or reset safely. The current runner does not yet persist provider-specific cursors; use a single stable provider per group until cursor isolation is implemented.
 - A successful empty page is treated as a successful response, not a failure.
