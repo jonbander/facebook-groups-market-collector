@@ -1,8 +1,8 @@
 """Run collection for active groups stored in Supabase.
 
-The storage layer is independent of the source connector. The current
-connector is ScrapeCreators and remains temporary until a replacement
-source adapter is implemented and tested.
+The storage layer is independent of source connectors. The runner uses the
+configured ordered provider chain and keeps pagination cursors bound to the
+provider that created them.
 """
 from __future__ import annotations
 import argparse
