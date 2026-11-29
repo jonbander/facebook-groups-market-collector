@@ -244,4 +244,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 if __name__ == "__main__":
-    raise SystemExit(build_parser().parse_args().func(build_parser().parse_args()))
+    parser = build_parser()
+    args = parser.parse_args()
+    raise SystemExit(args.func(args))
