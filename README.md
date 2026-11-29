@@ -1,79 +1,68 @@
 # Facebook Groups Market Collector
 
-A small Python collector for posts from public Facebook groups using the ScrapeCreators API. It stores results in SQLite, resumes cursor pagination, avoids duplicate post IDs, and exports JSON or CSV.
+A modular collector project for a future Facebook-groups marketplace. Group URLs are stored as database records, not hard-coded into the application. The target architecture separates collection, storage, administration and the user-facing marketplace.
 
-## Requirements
+## Repository role
 
-- Python 3.10+
-- A ScrapeCreators API key (kept private; never commit it)
-- Access to the target public groups and permission to collect their content
+GitHub stores the source code, migrations, tests and deployment configuration. It is not the live database and does not run a permanent background worker by itself.
 
-## Setup
+## Current modules
+
+- `main.py`: existing ScrapeCreators test connector and local SQLite collector.
+- `supabase_store.py`: server-side Supabase REST storage adapter.
+- `supabase_runner.py`: reads active groups from Supabase, collects pages through the current connector and saves posts/run status to Supabase.
+- `supabase/migrations/`: database schema and initial six group records.
+- `docs/ARCHITECTURE.md`: architecture, security and deployment notes.
+
+## Supabase database
+
+The project is prepared for the Supabase project:
+
+`https://supabase.com/dashboard/project/kzalrcrrofafxgmjqder`
+
+The migration is at `supabase/migrations/202611290001_initial_schema.sql`. It creates:
+
+- `groups`: group URLs, active status, polling interval and cursor state.
+- `posts`: normalized post fields, media metadata and original provider payload.
+- `collection_runs`: collection history, page counts and errors.
+
+The migration seeds the six group URLs currently in `groups.txt`. It does not create the admin page or change your Supabase project until you explicitly run the SQL migration.
+
+## Configuration
+
+Copy `.env.example` to `.env` for local testing and fill in secrets locally:
+
+- `SUPABASE_URL`
+- `SUPABASE_SERVICE_ROLE_KEY` (server-only; never put this in a browser or GitHub)
+- `SCRAPE_CREATORS_API_KEY` (temporary provider connector)
+- Optional timeout and delay settings.
+
+Never commit `.env`, API keys, service-role keys, or database passwords. For deployment, add them as the hosting provider's encrypted secrets.
+
+## Local run
 
 ```bash
 python -m venv .venv
-# Windows: .venv\\Scripts\\activate
 source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env
+python supabase_runner.py --max-pages 1
 ```
 
-Put your API key in `.env`:
+This command requires the migration to have been applied and valid backend secrets. Do not run it against production until the configuration has been checked.
 
-```env
-SCRAPE_CREATORS_API_KEY=your_key_here
-API_BASE_URL=https://api.scrapecreators.com/v1/facebook/group/posts
-REQUEST_TIMEOUT=45
-REQUEST_DELAY_SECONDS=2
-```
+## Important current limitations
 
-Edit `groups.txt` and put one public Facebook group URL per line.
+1. ScrapeCreators is still the only implemented Facebook-post source. It is a temporary connector, not the final architecture requirement. The independent replacement source must be implemented and tested before automatic collection can be considered ready.
+2. The Supabase runner has been added to the repository but has not yet been executed against your project. No database migration has been applied and no data has been written to Supabase.
+3. No recurring worker or admin page has been deployed yet.
+4. Supabase upsert response counts are not a guaranteed count of brand-new rows; they include rows returned by the upsert operation.
+5. Public group visibility does not guarantee unrestricted automated access. Respect Meta/provider terms, privacy and rate limits; do not bypass login or technical access controls.
 
-## Commands
+## Intended next stages
 
-Collect (continues from each group's saved cursor):
-
-```bash
-python main.py collect
-```
-
-Limit calls per group:
-
-```bash
-python main.py collect --max-pages 5
-```
-
-Restart pagination from the beginning (existing posts remain deduplicated):
-
-```bash
-python main.py collect --from-start
-```
-
-Collect one group:
-
-```bash
-python main.py collect --group "https://www.facebook.com/groups/GROUP_ID/"
-```
-
-Export:
-
-```bash
-python main.py export --format json --output posts.json
-python main.py export --format csv --output posts.csv
-python main.py stats
-```
-
-## Notes and limitations
-
-- The provider endpoint is `GET /v1/facebook/group/posts`; it accepts a group URL (or group ID), `sort_by`, and an optional cursor. The provider currently documents a small page size (typically 3 posts), so collecting large histories requires many calls and may consume credits.
-- A successful first page is not proof that the full group archive is available. Facebook/provider visibility, pagination, rate limits, and API changes can limit results.
-- Image/video URLs and other media fields are stored as returned; media files are not downloaded.
-- Keep the API key in environment variables or a secret manager. Do not commit `.env`.
-- Collect only content you are authorized to process. Public visibility alone does not automatically grant permission for automated collection or republication. Review Meta and provider terms and applicable privacy/copyright rules.
-
-## Data
-
-SQLite database: `collector.db` (created automatically).
-Tables:
-- `posts`: raw provider post records plus group URL and collection timestamp.
-- `group_state`: latest cursor and run state for each group.
+1. Implement and verify an independent, replaceable source adapter.
+2. Apply the Supabase migration and test one group end-to-end.
+3. Add a scheduled worker with per-group intervals, retry/backoff and run monitoring.
+4. Build an authenticated admin panel to add, pause, edit and remove groups.
+5. Build the marketplace application using the published-post read interface.
