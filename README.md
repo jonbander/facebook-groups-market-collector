@@ -11,6 +11,7 @@ GitHub stores the source code, migrations, tests and deployment configuration. I
 - `main.py`: existing ScrapeCreators test connector and local SQLite collector.
 - `providers/`: multi-source provider contract, anonymous Facebook GraphQL adapter, captured-API adapter and ScrapeCreators adapter.
 - `docs/MULTI_SOURCE_STRATEGY.md`: source diversity, fallback and cursor-isolation rules.
+- `docs/SOURCE_EVALUATION.md`: evaluated projects/providers, licensing decisions and verified test status.
 - `supabase_store.py`: server-side Supabase REST storage adapter.
 - `supabase_runner.py`: reads active groups from Supabase, collects pages through the current connector and saves posts/run status to Supabase.
 - `supabase/migrations/`: database schema and initial six group records.
