@@ -61,5 +61,5 @@ class ProviderChain:
         raise RuntimeError("Configured provider failed: " + " | ".join(failures))
 
 def build_provider_chain() -> ProviderChain:
-    raw = os.getenv("COLLECTION_PROVIDERS", "captured_api,scrapecreators")
+    raw = os.getenv("COLLECTION_PROVIDERS", "facebook_gql,captured_api,scrapecreators")
     return ProviderChain([x.strip().lower() for x in raw.split(",") if x.strip()])
