@@ -7,13 +7,15 @@ source adapter is implemented and tested.
 from __future__ import annotations
 import argparse
 import time
-from main import DELAY, fetch_page
+from main import DELAY
+from providers.registry import build_provider_chain
 from supabase_store import SupabaseStore
 
 
 def run(max_pages: int | None = None) -> int:
     store = SupabaseStore()
     groups = store.list_active_groups()
+    providers = build_provider_chain()
     if not groups:
         print("No active groups configured in Supabase.")
         return 0
@@ -26,12 +28,13 @@ def run(max_pages: int | None = None) -> int:
         print(f"Collecting: {group.get('name') or group_url}")
         try:
             while max_pages is None or pages < max_pages:
-                posts, next_cursor = fetch_page(group_url, cursor)
+                page, source_name = providers.fetch_page(group_url, cursor)
+                posts, next_cursor = page.posts, page.next_cursor
                 pages += 1
                 received += len(posts)
                 upserted += store.upsert_posts(group, posts)
                 store.update_group_state(group_id, cursor=next_cursor, status="ok")
-                print(f"  page {pages}: {len(posts)} received")
+                print(f"  page {pages}: {len(posts)} received via {source_name}")
                 if not posts or not next_cursor or next_cursor == cursor:
                     break
                 cursor = next_cursor
