@@ -43,3 +43,8 @@ The provider registry pins every pagination cursor to its originating provider. 
 - https://socialapis.io/api-sources/facebook-group-posts
 - https://docs.scrapebadger.com/api-reference/endpoint/facebook/get-group
 - https://developers.facebook.com/documentation/meta-content-library/
+
+
+## Safe one-page smoke test
+
+Run `python scripts/smoke_test_providers.py --group-url <canonical-public-group-url>` to test every configured provider independently. It requests only the first page, prints aggregate counts only, and does not write to either database. Set provider credentials in environment variables, not in repository files.
