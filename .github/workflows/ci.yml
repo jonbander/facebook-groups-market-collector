@@ -23,3 +23,7 @@ jobs:
         run: python main.py --help
       - name: Check provider imports
         run: python -c "from providers.registry import build_provider_chain; print('provider registry import OK')"
+      - name: Run provider unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Check enabled provider chain
+        run: python -c "from providers.registry import build_provider_chain; print([p.name for p in build_provider_chain().providers])"
