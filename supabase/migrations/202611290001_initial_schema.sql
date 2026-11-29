@@ -37,7 +37,7 @@ create table if not exists public.posts (
   raw_data jsonb not null default '{}'::jsonb,
   first_seen_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  unique(platform, external_post_id)
+  unique(platform, source_group_id, external_post_id)
 );
 create index if not exists posts_published_at_idx on public.posts (published_at desc);
 create index if not exists posts_source_group_idx on public.posts (source_group_id);
