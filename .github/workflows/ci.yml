@@ -26,4 +26,4 @@ jobs:
       - name: Run provider unit tests
         run: python -m unittest discover -s tests -v
       - name: Check enabled provider chain
-        run: python -c "from providers.registry import build_provider_chain; print([p.name for p in build_provider_chain().providers])"
+        run: python -c "from providers.registry import build_provider_chain; names=[p.name for p in build_provider_chain().providers]; print(names); assert names[0] == 'facebook_gql', names"
