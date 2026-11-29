@@ -71,3 +71,14 @@ This command requires the migration to have been applied and valid backend secre
 3. Add a scheduled worker with per-group intervals, retry/backoff and run monitoring.
 4. Build an authenticated admin panel to add, pause, edit and remove groups.
 5. Build the marketplace application using the published-post read interface.
+
+
+### Test collection sources against a public group
+
+After configuring any required provider API keys in the environment (never commit them), run:
+
+```bash
+python scripts/smoke_test_providers.py --group-url "https://www.facebook.com/groups/GROUP_ID/"
+```
+
+The smoke test makes one first-page request per configured provider and prints only counts/status, not post text or author data. It does not write to SQLite or Supabase.
