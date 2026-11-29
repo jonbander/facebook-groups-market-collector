@@ -6,8 +6,12 @@ Retries the same page cursor and follows pagination for a bounded number of page
 from __future__ import annotations
 
 import argparse
+import sys
 import time
 from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 
 from providers.facebook_gql import FacebookGqlProvider
 
