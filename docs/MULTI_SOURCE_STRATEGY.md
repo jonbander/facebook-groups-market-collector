@@ -39,3 +39,21 @@ The generic adapter supports query parameters and optional bearer authentication
 ## Supabase safety
 
 This architecture work changes only the GitHub repository. It does not connect to, migrate, query, or modify any Supabase project.
+
+
+## Implemented open-source GraphQL provider
+
+- `providers/facebook_gql.py` wraps the MIT-licensed `facebook-gql-scraper` package (upstream: https://github.com/XD-MHLOO/facebook-gql-scraper).
+- Uses its documented `FacebookContext()`, `Group.from_group_id/from_groupname`, `Group.get_posts()` and frozen iterator pagination API.
+- Anonymous mode only. No Facebook cookies, account passwords, proxy rotation or private-group support are implemented.
+- Upstream documentation states anonymous mode is limited to public data and strict rate limits; results may be incomplete.
+- The adapter resolves canonical /groups/{id-or-name} URLs; share links are expanded to a canonical group URL first.
+- Cursor state is serialized per group and wrapped by the provider registry. Cursor tokens are not transferred across providers.
+- Package license: MIT. Upstream may change API/schema; keep pinned/tested releases and run integration checks before deployment.
+
+## Candidates intentionally not bundled
+
+- `MEOMcGill/fbscrape`: technically supports GroupTimeline and hybrid GraphQL replay, but its PolyForm Noncommercial 1.0.0 license is incompatible with assuming reuse in a commercial marketplace. Do not vendor or install it unless the project obtains a compatible license.
+- `mohdtalal3/facebook_post_comment_scraper`: MIT-licensed self-hosted Flask app with a separate job/storage/UI stack and optional authenticated sessions. It is not a clean drop-in provider API; evaluate as an isolated service only if needed.
+- `FaustRen/facebook-graphql-scraper`: legacy Selenium project; README examples focus on user timelines and login support is described as under maintenance. Not selected as a production provider.
+- Reverse API Engineer is a discovery/code-generation tool, not a Facebook data source itself.
