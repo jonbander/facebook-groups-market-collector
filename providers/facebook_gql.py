@@ -6,6 +6,7 @@ not accept cookies, credentials, proxy rotation, or private-group access.
 from __future__ import annotations
 
 import json
+import os
 import re
 from itertools import islice
 from urllib.parse import urlparse
@@ -98,8 +99,9 @@ class FacebookGqlProvider:
             )
             iterator.thaw(frozen)
 
-        # The upstream GroupTimeline request currently defaults to three items.
-        posts = [self._post_record(post) for post in islice(iterator, 3)]
+        # Bound each request; tune conservatively after live tests and respect rate limits.
+        page_size = max(1, min(int(os.getenv("FACEBOOK_GQL_PAGE_SIZE", "3")), 25))
+        posts = [self._post_record(post) for post in islice(iterator, page_size)]
         frozen = iterator.freeze()
         next_cursor = None
         if frozen.has_next_page:
