@@ -28,6 +28,8 @@ API_URL = os.getenv(
 API_KEY = os.getenv("SCRAPE_CREATORS_API_KEY", "").strip()
 TIMEOUT = int(os.getenv("REQUEST_TIMEOUT", "45"))
 DELAY = float(os.getenv("REQUEST_DELAY_SECONDS", "2"))
+MAX_RETRIES = max(0, int(os.getenv("REQUEST_MAX_RETRIES", "3")))
+RETRY_BACKOFF = max(0.0, float(os.getenv("REQUEST_RETRY_BACKOFF_SECONDS", "2")))
 
 
 def utc_now() -> str:
@@ -72,13 +74,41 @@ def read_groups() -> list[str]:
 
 
 def extract_posts(payload: dict[str, Any]) -> tuple[list[dict[str, Any]], str | None]:
-    # Provider responses may wrap the result in "data".
-    data = payload.get("data") if isinstance(payload.get("data"), dict) else payload
-    posts = data.get("posts") or data.get("items") or []
-    cursor = data.get("cursor")
+    """Normalize current and older provider response envelopes."""
+    if not isinstance(payload, dict):
+        raise RuntimeError("Unexpected API response: JSON object expected")
+
+    candidates: list[dict[str, Any]] = [payload]
+    data = payload.get("data")
+    if isinstance(data, dict):
+        candidates.append(data)
+        nested = data.get("data")
+        if isinstance(nested, dict):
+            candidates.append(nested)
+
+    selected: dict[str, Any] | None = None
+    posts: Any = None
+    for candidate in candidates:
+        candidate_posts = candidate.get("posts")
+        if candidate_posts is None:
+            candidate_posts = candidate.get("items")
+        if candidate_posts is not None:
+            selected, posts = candidate, candidate_posts
+            break
+    if selected is None:
+        raise RuntimeError("Unexpected API response: missing posts/items list")
     if not isinstance(posts, list):
-        raise RuntimeError("Unexpected API response: posts is not a list")
-    return [p for p in posts if isinstance(p, dict)], cursor
+        raise RuntimeError("Unexpected API response: posts/items is not a list")
+
+    cursor = selected.get("cursor")
+    if cursor is None:
+        cursor = selected.get("next_cursor") or selected.get("nextCursor")
+    if cursor is None and isinstance(selected.get("paging"), dict):
+        paging = selected["paging"]
+        cursor = paging.get("next_cursor") or paging.get("nextCursor")
+    return [post for post in posts if isinstance(post, dict)], (
+        str(cursor) if cursor is not None else None
+    )
 
 
 def fetch_page(group_url: str, cursor: str | None) -> tuple[list[dict[str, Any]], str | None]:
@@ -87,20 +117,42 @@ def fetch_page(group_url: str, cursor: str | None) -> tuple[list[dict[str, Any]]
     params: dict[str, str] = {"url": group_url, "sort_by": "CHRONOLOGICAL"}
     if cursor:
         params["cursor"] = cursor
-    response = requests.get(
-        API_URL,
-        headers={"x-api-key": API_KEY, "Accept": "application/json"},
-        params=params,
-        timeout=TIMEOUT,
-    )
+    response = None
+    for attempt in range(MAX_RETRIES + 1):
+        try:
+            response = requests.get(
+                API_URL,
+                headers={"x-api-key": API_KEY, "Accept": "application/json"},
+                params=params,
+                timeout=TIMEOUT,
+            )
+        except requests.RequestException as exc:
+            if attempt >= MAX_RETRIES:
+                raise RuntimeError(f"Provider request failed after retries: {exc}") from exc
+            wait = min(60.0, RETRY_BACKOFF * (2 ** attempt))
+            time.sleep(wait)
+            continue
+
+        if response.status_code != 429 and response.status_code < 500:
+            break
+        if attempt >= MAX_RETRIES:
+            break
+        retry_after = response.headers.get("Retry-After")
+        try:
+            wait = max(0.0, float(retry_after)) if retry_after else RETRY_BACKOFF * (2 ** attempt)
+        except (TypeError, ValueError):
+            wait = RETRY_BACKOFF * (2 ** attempt)
+        time.sleep(min(60.0, wait))
+
+    if response is None:
+        raise RuntimeError("Provider request failed without a response.")
     if response.status_code == 429:
-        raise RuntimeError("Rate limited (HTTP 429). Wait before retrying.")
+        raise RuntimeError("Rate limited (HTTP 429) after retries.")
     response.raise_for_status()
     payload = response.json()
-    if payload.get("success") is False:
+    if isinstance(payload, dict) and payload.get("success") is False:
         raise RuntimeError(f"Provider returned success=false: {payload}")
     return extract_posts(payload)
-
 
 def save_posts(conn: sqlite3.Connection, group_url: str, posts: list[dict[str, Any]]) -> int:
     inserted = 0
