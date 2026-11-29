@@ -62,7 +62,8 @@ This command requires the migration to have been applied and valid backend secre
 2. The Supabase runner has been added to the repository but has not yet been executed against your project. No database migration has been applied and no data has been written to Supabase.
 3. No recurring worker or admin page has been deployed yet.
 4. Supabase upsert response counts are not a guaranteed count of brand-new rows; they include rows returned by the upsert operation.
-5. Public group visibility does not guarantee unrestricted automated access. Respect Meta/provider terms, privacy and rate limits; do not bypass login or technical access controls.
+5. The GraphQL adapter page batch size is configurable (3 by default, capped at 25); larger values need live rate-limit and completeness testing.
+6. Public group visibility does not guarantee unrestricted automated access. Respect Meta/provider terms, privacy and rate limits; do not bypass login or technical access controls.
 
 ## Intended next stages
 
