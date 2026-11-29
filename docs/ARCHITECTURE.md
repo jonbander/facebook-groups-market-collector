@@ -41,3 +41,11 @@ A multi-group collector that accepts new Facebook group URLs without code change
 
 ## Facebook access caveat
 Public group visibility does not guarantee unrestricted automated access. A source adapter must comply with Meta terms, privacy requirements, rate limits and the provider's terms. Do not bypass login controls, access restrictions or technical protections.
+
+
+## Multi-source collection
+- Provider adapters live in providers/ and implement one shared contract.
+- The Supabase runner uses the ordered provider chain configured by COLLECTION_PROVIDERS.
+- Captured API requests discovered with Reverse API Engineer can be configured through the captured_api adapter only after their legality and response format are verified.
+- Pagination cursors are wrapped with the provider name. A cursor is never passed to a different provider, preventing incompatible pagination tokens from being mixed.
+- ScrapeCreators remains one temporary source; additional authorized adapters can be added without changing database storage.
