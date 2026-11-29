@@ -1,0 +1,34 @@
+name: Live public Facebook group smoke test
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/live_public_group_smoke.py"
+      - "groups.txt"
+      - "providers/facebook_gql.py"
+      - ".github/workflows/live-public-group-smoke.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live-public-group-smoke
+  cancel-in-progress: false
+
+jobs:
+  live-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install public Facebook collector dependencies
+        run: pip install -r requirements.txt
+      - name: Retry and paginate through configured public groups
+        env:
+          FACEBOOK_GQL_PAGE_SIZE: "5"
+        run: python scripts/live_public_group_smoke.py --groups-file groups.txt --retries 3 --retry-delay 20 --max-pages 3
