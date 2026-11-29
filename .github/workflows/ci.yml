@@ -18,7 +18,7 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
       - name: Compile Python modules
-        run: python -m compileall -q main.py supabase_store.py supabase_runner.py providers
+        run: python -m compileall -q main.py supabase_store.py supabase_runner.py providers scripts
       - name: Check collector CLI
         run: python main.py --help
       - name: Check provider imports
