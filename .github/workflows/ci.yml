@@ -15,7 +15,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
       - name: Compile Python modules
-        run: python -m compileall -q main.py supabase_store.py supabase_runner.py
+        run: python -m compileall -q main.py supabase_store.py supabase_runner.py providers
       - name: Check collector CLI
         run: python main.py --help
+      - name: Check provider imports
+        run: python -c "from providers.registry import build_provider_chain; print('provider registry import OK')"
