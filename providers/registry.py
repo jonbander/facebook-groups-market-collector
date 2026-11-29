@@ -4,13 +4,15 @@ import os
 import json
 from providers.base import PostPage, PostProvider
 from providers.captured_api import CapturedApiProvider
+from providers.facebook_gql import FacebookGqlProvider
 from providers.scrapecreators import ScrapeCreatorsProvider
 
 class ProviderChain:
     def __init__(self, names: list[str]) -> None:
         self.providers: list[PostProvider] = []
         self.configuration_errors: list[str] = []
-        factories = {"captured_api": CapturedApiProvider,
+        factories = {"facebook_gql": FacebookGqlProvider,
+                     "captured_api": CapturedApiProvider,
                      "scrapecreators": ScrapeCreatorsProvider}
         for name in names:
             factory = factories.get(name)
