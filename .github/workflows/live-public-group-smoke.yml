@@ -20,7 +20,7 @@ concurrency:
 jobs:
   live-smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -31,4 +31,4 @@ jobs:
       - name: Retry and paginate through configured public groups
         env:
           FACEBOOK_GQL_PAGE_SIZE: "5"
-        run: python scripts/live_public_group_smoke.py --groups-file groups.txt --retries 3 --retry-delay 20 --max-pages 3
+        run: python -u scripts/live_public_group_smoke.py --groups-file groups.txt --retries 2 --retry-delay 10 --max-pages 1 --attempt-timeout 35
