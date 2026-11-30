@@ -41,13 +41,20 @@ class FacebookGqlProvider:
             timeout=20,
             headers={"User-Agent": "Mozilla/5.0 (compatible; PublicGroupCollector/1.0)"},
         )
+        if response.status_code != 200:
+            raise RuntimeError(
+                f"Facebook share-link resolution failed with HTTP {response.status_code}; "
+                f"final_url={response.url}. Supply the canonical public group URL "
+                "in the form https://www.facebook.com/groups/{id-or-name}/."
+            )
         response.raise_for_status()
         final = urlparse(response.url)
         match = re.search(r"/groups/([^/?#]+)", final.path, re.IGNORECASE)
         if not match:
             raise RuntimeError(
-                "Could not resolve this Facebook link to /groups/{id-or-name}. "
-                "Use the group's canonical public URL."
+                f"Facebook returned HTTP {response.status_code} but did not resolve this "
+                f"share link to a canonical /groups/ URL (final_url={response.url}). "
+                "Supply the group's canonical public URL."
             )
         return match.group(1)
 
