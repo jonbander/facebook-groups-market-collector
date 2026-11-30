@@ -6,6 +6,7 @@ Retries the same page cursor and follows pagination for a bounded number of page
 from __future__ import annotations
 
 import argparse
+import signal
 import sys
 import time
 from pathlib import Path
@@ -24,12 +25,26 @@ def read_groups(path: Path) -> list[str]:
     ]
 
 
+
+def fetch_with_timeout(provider: FacebookGqlProvider, group_url: str, cursor: str | None, timeout_seconds: int):
+    def timed_out(signum, frame):
+        raise TimeoutError(f"Facebook provider call exceeded {timeout_seconds}s")
+
+    previous_handler = signal.signal(signal.SIGALRM, timed_out)
+    signal.alarm(timeout_seconds)
+    try:
+        return provider.fetch_page(group_url, cursor)
+    finally:
+        signal.alarm(0)
+        signal.signal(signal.SIGALRM, previous_handler)
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--groups-file", default="groups.txt")
     parser.add_argument("--retries", type=int, default=3)
     parser.add_argument("--retry-delay", type=float, default=15)
     parser.add_argument("--max-pages", type=int, default=5)
+    parser.add_argument("--attempt-timeout", type=int, default=35)
     args = parser.parse_args()
 
     groups = read_groups(Path(args.groups_file))
@@ -43,7 +58,7 @@ def main() -> int:
     successful_groups = 0
     failed_groups = 0
 
-    print(f"Groups: {len(groups)} | retries/page: {args.retries} | max pages/group: {args.max_pages}")
+    print(f"Groups: {len(groups)} | retries/page: {args.retries} | max pages/group: {args.max_pages} | attempt timeout: {args.attempt_timeout}s")
     for index, group_url in enumerate(groups, 1):
         print(f"\nGROUP {index}/{len(groups)}")
         cursor = None
@@ -56,7 +71,7 @@ def main() -> int:
             page = None
             for attempt in range(1, args.retries + 1):
                 try:
-                    page = provider.fetch_page(group_url, cursor)
+                    page = fetch_with_timeout(provider, group_url, cursor, args.attempt_timeout)
                     count = len(page.posts)
                     ids = [str(post["id"]) for post in page.posts if post.get("id") is not None]
                     unique_on_page = len(set(ids))
