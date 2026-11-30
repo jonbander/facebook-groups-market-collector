@@ -123,7 +123,7 @@ class FacebookGqlProviderTests(unittest.TestCase):
         response.status_code = 200
         response.url = "https://www.facebook.com/login/"
         with patch("providers.facebook_gql.requests.get", return_value=response):
-            with self.assertRaisesRegex(RuntimeError, "did not resolve"):
+            with self.assertRaisesRegex(RuntimeError, "no group ID could be extracted"):
                 FacebookGqlProvider._group_reference("https://www.facebook.com/share/g/example/")
 
     def test_extracts_group_id_from_login_next_redirect(self):
