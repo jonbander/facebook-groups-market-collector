@@ -4,32 +4,40 @@ Last verified: 2026-11-30
 
 ## Result
 
-**Live collection is not yet verified. No posts were collected in the live test.**
+**The live collection stage is not complete: zero real posts were collected.**
 
-The configured `groups.txt` contains six Facebook short links in the form `https://www.facebook.com/share/g/<code>/`. The live GitHub Actions test using `facebook_gql` attempted all six groups. The first run reported 0 successful groups, 6 failed groups, 0 received posts, and 0 unique post IDs.
+The six original `facebook.com/share/g/...` links were resolved to these canonical group IDs and `groups.txt` was normalized to canonical URLs:
 
-## Evidence and diagnosis
+- `3451422221599852`
+- `864558697743482`
+- `545141325507890`
+- `269196903732137`
+- `173706546510358`
+- `3478477702209556`
 
-- The `facebook-gql-scraper` dependency installed successfully in GitHub Actions.
-- The provider unit tests and repository CI passed after adding explicit link-resolution error handling.
-- A separate live redirect diagnostic tried the six links on `www.facebook.com`, `m.facebook.com`, and `mbasic.facebook.com`. All returned HTTP 400, remained on the original `/share/g/` URL, and exposed no canonical `/groups/{id-or-name}` URL.
+A parallel GitHub Actions run then tested one live page from each group through the project's actual `facebook_gql` provider, with two attempts per group. All six returned `RateLimitExceededError: Facebook rate limit exceeded.` Each group returned 0 posts and 0 unique post IDs.
+
+## Evidence
+
+- `facebook-gql-scraper` installed successfully in the GitHub runner.
+- Provider unit tests and the repository CI pass on the latest verified code.
+- The short-link redirect diagnostic exposed the canonical group IDs inside Facebook's `/login/?next=...` redirects. This identifies the groups but does not grant access to their posts.
+- The live provider run tested all six canonical IDs. All six were rate-limited; no sample post was returned.
 - Firecrawl reports that Facebook is not a supported scraping site.
-- The Box machine could not be started because its wallet balance is -26 credits; it was not used for this test.
+- The Box machine could not be started because its wallet balance is -26 credits; it was not used.
 
-HTTP 400 from the hosted runner does **not** prove that the groups are private or deleted. It proves that this environment cannot resolve the supplied short links to canonical group URLs.
+## Interpretation
 
-## Required input to complete live verification
+The project can now normalize the six group URLs and invoke its Facebook provider, but the current anonymous GitHub-hosted run is being rate-limited by Facebook before any posts are returned. This does **not** prove the groups are private or deleted. It does prove that the current anonymous collection route is not operational from this runner.
 
-Replace the six short share links with canonical public group URLs copied from the address bar after opening each group, in this form:
+## What is needed to complete verification
 
-`https://www.facebook.com/groups/<group-id-or-name>/`
+Run the same provider from a browser/session that is already authorized to view these groups, or configure an approved alternative provider such as ScrapeCreators with its API key supplied through a secret. Do not place keys in GitHub files. Any paid API usage should be explicitly approved before execution.
 
-If a group cannot be opened as a public group, it cannot be confirmed as anonymously collectable by the current `facebook_gql` provider.
-
-Once canonical URLs are supplied, rerun the bounded live smoke test and report per-group page count, received posts, unique post IDs, and a small sanitized sample. Do not mark the collection stage complete until at least one real post is returned and validated.
+After an authorized source is available, rerun the six-group smoke test and record per-group counts, unique IDs, pagination behavior, and a small sanitized sample. Do not mark this stage complete until at least one real post has been retrieved and validated.
 
 ## Data and safety
 
 - No posts were written to SQLite or Supabase during these tests.
 - Supabase was not accessed.
-- No post sample is available yet because the live collector received zero posts.
+- No sample is available because all six live requests were rate-limited before returning posts.
