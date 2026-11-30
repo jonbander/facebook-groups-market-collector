@@ -9,7 +9,7 @@ import json
 import os
 import re
 from itertools import islice
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 import requests
 
@@ -49,14 +49,23 @@ class FacebookGqlProvider:
             )
         response.raise_for_status()
         final = urlparse(response.url)
-        match = re.search(r"/groups/([^/?#]+)", final.path, re.IGNORECASE)
-        if not match:
-            raise RuntimeError(
-                f"Facebook returned HTTP {response.status_code} but did not resolve this "
-                f"share link to a canonical /groups/ URL (final_url={response.url}). "
-                "Supply the group's canonical public URL."
-            )
-        return match.group(1)
+        candidate_paths = [final.path]
+        # Facebook often redirects public share links to /login/?next=<canonical group URL>.
+        # The next parameter identifies the intended group even when the page itself
+        # requires authentication; this only resolves the ID and does not bypass login.
+        query = parse_qs(final.query)
+        for key in ("next", "redirect_uri", "url"):
+            for candidate in query.get(key, []):
+                candidate_paths.append(urlparse(candidate).path)
+        for candidate_path in candidate_paths:
+            match = re.search(r"/groups/([^/?#]+)", candidate_path, re.IGNORECASE)
+            if match:
+                return match.group(1)
+        raise RuntimeError(
+            f"Facebook returned HTTP {response.status_code} but no group ID could be "
+            f"extracted from the share-link redirect (final_url={response.url}). "
+            "Supply the group's canonical public URL."
+        )
 
     def _make_group(self, group_url: str):
         reference = self._group_reference(group_url)
