@@ -16,7 +16,7 @@ permissions:
 jobs:
   group-smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 2
     strategy:
       fail-fast: false
       max-parallel: 6
@@ -41,4 +41,4 @@ jobs:
           FACEBOOK_GQL_PAGE_SIZE: "5"
         run: |
           printf '%s\n' "$GROUP_URL" > /tmp/one-group.txt
-          python -u scripts/live_public_group_smoke.py --groups-file /tmp/one-group.txt --retries 2 --retry-delay 5 --max-pages 1 --attempt-timeout 35
+          timeout --signal=TERM --kill-after=5s 55s python -u scripts/live_public_group_smoke.py --groups-file /tmp/one-group.txt --retries 2 --retry-delay 5 --max-pages 1 --attempt-timeout 35
