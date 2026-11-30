@@ -24,8 +24,8 @@ for original in URLS:
             body = r.text[:2_000_000]
             candidates = []
             for pattern in (
-                r'<link[^>]+rel=["\\']canonical["\\'][^>]+href=["\\']([^"\\']+)',
-                r'<meta[^>]+property=["\\']og:url["\\'][^>]+content=["\\']([^"\\']+)',
+                r"""<link[^>]+rel=["']canonical["'][^>]+href=["']([^"']+)""",
+                r"""<meta[^>]+property=["']og:url["'][^>]+content=["']([^"']+)""",
                 r'"groupID"\\s*:\\s*"?(\\d+)',
                 r'"group_id"\\s*:\\s*"?(\\d+)',
                 r'/groups/(\\d+)',
