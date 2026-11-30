@@ -71,6 +71,7 @@ def main() -> int:
             page = None
             for attempt in range(1, args.retries + 1):
                 try:
+                    print(f"  page={page_number} attempt={attempt}: requesting...", flush=True)
                     page = fetch_with_timeout(provider, group_url, cursor, args.attempt_timeout)
                     count = len(page.posts)
                     ids = [str(post["id"]) for post in page.posts if post.get("id") is not None]
