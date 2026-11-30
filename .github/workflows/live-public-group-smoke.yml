@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: live-public-group-smoke
+  group: live-public-group-smoke-bounded
   cancel-in-progress: true
 
 jobs:
