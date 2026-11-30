@@ -126,6 +126,18 @@ class FacebookGqlProviderTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "did not resolve"):
                 FacebookGqlProvider._group_reference("https://www.facebook.com/share/g/example/")
 
+    def test_extracts_group_id_from_login_next_redirect(self):
+        import requests
+        response = requests.Response()
+        response.status_code = 200
+        response.url = (
+            "https://www.facebook.com/login/?next="
+            "https%3A%2F%2Fwww.facebook.com%2Fgroups%2F3451422221599852%2F"
+        )
+        with patch("providers.facebook_gql.requests.get", return_value=response):
+            result = FacebookGqlProvider._group_reference("https://www.facebook.com/share/g/example/")
+        self.assertEqual(result, "3451422221599852")
+
 
 if __name__ == "__main__":
     unittest.main()
