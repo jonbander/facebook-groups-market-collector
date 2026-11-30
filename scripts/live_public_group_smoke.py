@@ -72,8 +72,18 @@ def main() -> int:
                     break
                 except Exception as exc:
                     print(f"  page={page_number} attempt={attempt}: FAIL {type(exc).__name__}: {str(exc)[:220]}")
-                    if attempt < args.retries:
+                    # Link-resolution and HTTP 4xx errors are deterministic; retrying
+                    # the same invalid/blocked short URL cannot make it resolvable.
+                    message = str(exc).lower()
+                    deterministic = (
+                        "share-link resolution failed" in message
+                        or "did not resolve" in message
+                        or "canonical public group url" in message
+                    )
+                    if attempt < args.retries and not deterministic:
                         time.sleep(args.retry_delay)
+                    elif deterministic:
+                        break
             if page is None:
                 group_failed = True
                 break
