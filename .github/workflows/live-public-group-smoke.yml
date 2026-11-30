@@ -15,7 +15,7 @@ permissions:
 
 concurrency:
   group: live-public-group-smoke
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   live-smoke:
