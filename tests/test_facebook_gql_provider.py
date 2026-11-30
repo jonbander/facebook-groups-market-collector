@@ -97,6 +97,35 @@ class FacebookGqlProviderTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "different group"):
             provider.fetch_page("https://www.facebook.com/groups/999", page.next_cursor)
 
+    def test_share_link_http_400_explains_canonical_url_requirement(self):
+        import requests
+        response = requests.Response()
+        response.status_code = 400
+        response.url = "https://www.facebook.com/share/g/example/"
+        with patch("providers.facebook_gql.requests.get", return_value=response):
+            with self.assertRaisesRegex(RuntimeError, "HTTP 400") as raised:
+                FacebookGqlProvider._group_reference("https://www.facebook.com/share/g/example/")
+        self.assertIn("canonical public group URL", str(raised.exception))
+        self.assertIn(response.url, str(raised.exception))
+
+    def test_resolved_canonical_group_url_returns_group_name(self):
+        import requests
+        response = requests.Response()
+        response.status_code = 200
+        response.url = "https://www.facebook.com/groups/public-market-123/"
+        with patch("providers.facebook_gql.requests.get", return_value=response):
+            result = FacebookGqlProvider._group_reference("https://www.facebook.com/share/g/example/")
+        self.assertEqual(result, "public-market-123")
+
+    def test_unresolved_share_link_reports_final_url(self):
+        import requests
+        response = requests.Response()
+        response.status_code = 200
+        response.url = "https://www.facebook.com/login/"
+        with patch("providers.facebook_gql.requests.get", return_value=response):
+            with self.assertRaisesRegex(RuntimeError, "did not resolve"):
+                FacebookGqlProvider._group_reference("https://www.facebook.com/share/g/example/")
+
 
 if __name__ == "__main__":
     unittest.main()
